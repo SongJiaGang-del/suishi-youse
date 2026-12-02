@@ -32,6 +32,8 @@ const { now, todayTerm } = useTerm()
       <nav class="footer__nav" aria-label="页脚导航">
         <RouterLink :to="{ name: 'home' }" @click="smoothScrollToTop">岁时轮</RouterLink>
         <RouterLink :to="{ name: 'home', hash: '#directory' }">二十四节气目录</RouterLink>
+        <RouterLink :to="{ name: 'seasons' }">四季时序</RouterLink>
+        <RouterLink :to="{ name: 'gallery' }">二十四幅古画</RouterLink>
         <RouterLink :to="{ name: 'palette' }">二十四色色谱</RouterLink>
         <RouterLink :to="{ name: 'about' }">关于</RouterLink>
         <RouterLink :to="{ name: 'term', params: { slug: todayTerm.slug } }">今日 · {{ todayTerm.name }}</RouterLink>
@@ -61,12 +63,25 @@ const { now, todayTerm } = useTerm()
   flex: 1;
 }
 
+/* 三栏：站名 4 份 | 介绍 5 份 | 链接 3 份 */
 .footer__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  column-gap: var(--gap);
   row-gap: var(--sp-6);
   padding-block: var(--sp-12) var(--sp-8);
+}
+.footer__grid > * {
+  min-width: 0;
+}
+.footer__grid > :nth-child(1) {
+  flex: 0 1 calc((100% - 2 * var(--gap)) * 4 / 12);
+}
+.footer__grid > :nth-child(2) {
+  flex: 0 1 calc((100% - 2 * var(--gap)) * 5 / 12);
+}
+.footer__grid > :nth-child(3) {
+  flex: 0 1 calc((100% - 2 * var(--gap)) * 3 / 12);
 }
 
 .footer__brand {
@@ -115,9 +130,9 @@ const { now, todayTerm } = useTerm()
 }
 
 .footer__nav {
-  display: grid;
-  align-content: start;
-  justify-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
   font-family: var(--font-display);
   font-weight: 600;
@@ -152,12 +167,15 @@ const { now, todayTerm } = useTerm()
 
 @media (max-width: 860px) {
   .footer__grid {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
     padding-block: var(--sp-8) var(--sp-6);
+  }
+  .footer__grid > :nth-child(n) {
+    flex: none;
   }
   /* 三个链接排成一行放不下时整条链接换到下一行，不让一条链接自己折成两行 */
   .footer__nav {
-    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     gap: 10px 24px;
   }

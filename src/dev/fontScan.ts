@@ -6,7 +6,7 @@
  * 在开发服务器的页面里打开控制台，运行 `await __scanFonts()`，约十几秒。
  *
  * 扫的内容：
- * - 首页、24 个节气页、色谱页、关于页；
+ * - 首页、24 个节气页、时序页、画卷页（含逐幅打开大图）、色谱页、关于页；
  * - 首页岁时轮 24 段逐个悬停（右侧说明和中心色盘会换成那个节气的字）；
  * - 页头的手机菜单、四季下拉、复制成功 / 失败的提示条；
  * - 色谱页的筛选与排序按钮、节气页画作的“载入成功 / 载入失败”两种状态；
@@ -125,6 +125,27 @@ async function interactPalette(scopes: Scopes) {
   await settle()
 }
 
+/** 画卷页：大图浏览每次只显示一幅的说明，打开后用 → 键逐幅翻一遍；季节筛选按钮各点一次 */
+async function interactGallery(scopes: Scopes) {
+  const key = (k: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+  document.querySelector<HTMLElement>('.work__btn')?.click()
+  await settle()
+  for (let i = 0; i < TERMS.length; i++) {
+    collect(scopes, 'gallery')
+    key('ArrowRight')
+    await settle(15)
+  }
+  key('Escape')
+  await settle()
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.tools__group button')) {
+    b.click()
+    await settle(15)
+    collect(scopes, 'gallery')
+  }
+  document.querySelector<HTMLButtonElement>('.tools__group button')?.click()
+  await settle()
+}
+
 /** 节气页：画作图片的“载入成功 / 载入失败”会各出现一段文字；这里直接给 <img> 发事件，不依赖网络 */
 async function interactPlate(scopes: Scopes, scope: string) {
   const img = document.querySelector<HTMLImageElement>('.leaf img')
@@ -155,6 +176,9 @@ export async function scanFonts() {
     await go('/palette', 'palette')
     await interactPalette(scopes)
     await go('/about', 'about')
+    await go('/seasons', 'seasons')
+    await go('/gallery', 'gallery')
+    await interactGallery(scopes)
 
     for (const t of TERMS) {
       await go(`/term/${t.slug}`, `term:${t.slug}`)

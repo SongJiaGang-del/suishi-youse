@@ -231,29 +231,49 @@ const credit = computed(() => {
 </template>
 
 <style scoped>
+/* 题头：左标题 5 份、右说明 7 份 */
 .plate__head {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--gap);
   margin-bottom: var(--sp-8);
+}
+.plate__head > * {
+  min-width: 0;
+}
+.plate__head > :first-child {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+}
+.plate__head > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
 }
 .plate__head .lede {
   max-width: 32em;
 }
 
+/* 画心占 8 份、右边的取色说明占 4 份，上下居中 */
 .plate__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  --gap: clamp(32px, 5vw, 72px);
+  display: flex;
   align-items: center;
-  column-gap: clamp(32px, 5vw, 72px);
+  column-gap: var(--gap);
+}
+.plate__grid > .mount {
+  flex: 0 1 calc((100% - var(--gap)) * 8 / 12);
+  min-width: 0;
+}
+.plate__grid > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 4 / 12);
+  min-width: 0;
 }
 
 /* ── 画心与裱边 ── */
 .mount {
   --pad: clamp(12px, 1.8vw, 26px);
   box-sizing: border-box;
-  justify-self: center;
+  /* 宽度被上限卡住时，左右 auto 外边距让画在自己那一栏里居中 */
+  margin-inline: auto;
   width: 100%;
   max-width: calc(var(--leaf-w) + 2 * var(--pad));
   padding: var(--pad);
@@ -628,8 +648,13 @@ const credit = computed(() => {
 /* 中等宽度：画在上，说明在下排成两栏 */
 @media (max-width: 1000px) {
   .plate__grid {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
     row-gap: var(--sp-6);
+  }
+  .plate__grid > .mount,
+  .plate__grid > :last-child {
+    flex: none;
   }
   .found {
     display: grid;
@@ -655,9 +680,14 @@ const credit = computed(() => {
 
 @media (max-width: 860px) {
   .plate__head {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
     row-gap: var(--sp-3);
     margin-bottom: var(--sp-6);
+  }
+  .plate__head > :first-child,
+  .plate__head > :last-child {
+    flex: none;
   }
 }
 

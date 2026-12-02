@@ -33,7 +33,8 @@ const dot = (hex: string) => ({ background: hex, '--edge': isLight(hex) ? edgeOf
 
 <style scoped>
 .seasons {
-  display: grid;
+  display: flex;
+  flex-direction: column;
 }
 
 .season__head {
@@ -85,8 +86,16 @@ const dot = (hex: string) => ({ background: hex, '--edge': isLight(hex) ? edgeOf
 
 /* ── 桌面下拉：四列并排 ── */
 .seasons--drop {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-4) clamp(24px, 3vw, 48px);
+  --cols: 4;
+  --cg: clamp(24px, 3vw, 48px);
+  flex-direction: row;
+  flex-wrap: wrap;
+  row-gap: var(--sp-4);
+  column-gap: var(--cg);
+}
+.seasons--drop > .season {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--cg)) / var(--cols) - 0.1px);
+  min-width: 0;
 }
 .seasons--drop .term {
   margin-inline: -8px;
@@ -101,9 +110,14 @@ const dot = (hex: string) => ({ background: hex, '--edge': isLight(hex) ? edgeOf
   gap: var(--sp-4);
 }
 .seasons--sheet .season__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--sp-1);
+  --cg: var(--sp-1);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--cg);
+}
+.seasons--sheet .season__list > li {
+  flex: 0 0 calc((100% - 2 * var(--cg)) / 3 - 0.1px);
+  min-width: 0;
 }
 .seasons--sheet .term {
   grid-template-columns: auto minmax(0, 1fr);
@@ -127,7 +141,7 @@ const dot = (hex: string) => ({ background: hex, '--edge': isLight(hex) ? edgeOf
 
 @media (max-width: 1000px) {
   .seasons--drop {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cols: 2;
   }
 }
 </style>

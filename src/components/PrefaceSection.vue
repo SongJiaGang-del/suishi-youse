@@ -25,20 +25,26 @@ const { todayTerm, dayOfTerm } = useTerm()
   background: var(--c-wash);
 }
 
+/* 按 12 栏来排，但用弹性布局：--col 是一栏宽，--g 是栏间距。
+   第一行：「序」字占 2 栏，主句占 9 栏；第二行：说明从第 8 栏起占 4 栏 */
 .preface__grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--sp-3);
+  --g: var(--sp-3);
+  --col: calc((100% - 11 * var(--g)) / 12);
+  display: flex;
+  flex-wrap: wrap;
   row-gap: var(--sp-6);
 }
 
 .preface__mark {
-  grid-column: 1 / span 2;
-  align-self: start;
+  flex: none;
+  /* 自身只有 1.6em 宽，右外边距补足到 2 栏 + 1 个栏间距，主句就从第 3 栏起 */
+  margin-right: calc(2 * var(--col) + 2 * var(--g) - 1.6em);
+  align-self: flex-start;
   width: 1.6em;
   height: 1.6em;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--c-deep);
   color: var(--c-deep);
   font-family: var(--font-display);
@@ -47,7 +53,8 @@ const { todayTerm, dayOfTerm } = useTerm()
 }
 
 .preface__statement {
-  grid-column: 3 / span 9;
+  flex: 0 0 calc(9 * var(--col) + 8 * var(--g));
+  min-width: 0;
   font-family: var(--font-text);
   font-weight: 400;
   font-size: clamp(1.5rem, 3.1vw, 2.5rem);
@@ -62,7 +69,9 @@ const { todayTerm, dayOfTerm } = useTerm()
 }
 
 .preface__note {
-  grid-column: 8 / span 4;
+  flex: 0 0 calc(4 * var(--col) + 3 * var(--g));
+  margin-left: calc(7 * var(--col) + 7 * var(--g));
+  min-width: 0;
   color: var(--ink);
   font-size: var(--fs-14);
   line-height: 2;
@@ -71,10 +80,14 @@ const { todayTerm, dayOfTerm } = useTerm()
 }
 
 @media (max-width: 760px) {
-  .preface__mark,
+  /* 窄屏：三块各占一整行 */
+  .preface__mark {
+    margin-right: calc(100% - 1.6em);
+  }
   .preface__statement,
   .preface__note {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .preface__grid {
     row-gap: var(--sp-4);

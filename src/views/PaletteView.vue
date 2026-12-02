@@ -197,7 +197,8 @@ const chips = computed(() => visible.value.map(chipOf))
 
 <style scoped>
 .pal__head {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-2);
   padding-block: 168px var(--sp-6);
 }
@@ -262,12 +263,20 @@ const chips = computed(() => visible.value.map(chipOf))
   color: var(--ink-2);
 }
 
-/* ── 色块 ── */
+/* ── 色块：弹性布局换行排列，每行 --cols 块 ──
+   每块宽度 =（整行 − 列间距）÷ 列数；减 0.1px 防止小数取整后一行放不下而提前换行 */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--sp-6) var(--sp-3);
+  --cols: 6;
+  --cg: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--sp-6);
+  column-gap: var(--cg);
   padding-block: var(--sp-6) clamp(72px, 11vw, 152px);
+}
+.grid > li {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--cg)) / var(--cols) - 0.1px);
+  min-width: 0;
 }
 
 .chip__swatch {
@@ -321,7 +330,8 @@ const chips = computed(() => visible.value.map(chipOf))
 }
 
 .chip__info {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
   padding-top: 12px;
 }
@@ -347,7 +357,7 @@ const chips = computed(() => visible.value.map(chipOf))
   color: var(--ink-2);
 }
 .chip__term {
-  justify-self: start;
+  align-self: flex-start;
   margin-top: 6px;
   padding-block: 4px;
   border-bottom: 1px solid transparent;
@@ -390,13 +400,23 @@ const chips = computed(() => visible.value.map(chipOf))
   background: var(--paper-bright);
   border-top: 1px solid var(--line);
 }
+/* 题头：左标题 5 份、右说明 7 份 */
 .similar__head {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--gap);
   row-gap: var(--sp-3);
   margin-bottom: var(--sp-8);
+}
+.similar__head > * {
+  min-width: 0;
+}
+.similar__head > :first-child {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+}
+.similar__head > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
 }
 .similar__head .lede {
   max-width: 34em;
@@ -404,20 +424,27 @@ const chips = computed(() => visible.value.map(chipOf))
   line-height: 1.9;
 }
 
+/* 两栏换行排列 */
 .pairs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 clamp(32px, 6vw, 96px);
+  --cg: clamp(32px, 6vw, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--cg);
 }
+.pairs > li {
+  flex: 0 0 calc((100% - var(--cg)) / 2 - 0.1px);
+  min-width: 0;
+}
+/* 每一对：色块 | 名称（占满中间）| 色差 */
 .pair {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   column-gap: var(--sp-3);
   padding-block: var(--sp-2);
   border-top: 1px solid var(--line);
 }
 .pair__swatches {
+  flex: none;
   display: flex;
 }
 .pair__swatches i {
@@ -429,6 +456,8 @@ const chips = computed(() => visible.value.map(chipOf))
   margin-left: -1px;
 }
 .pair__names {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -460,6 +489,7 @@ const chips = computed(() => visible.value.map(chipOf))
   color: var(--ink-2);
 }
 .pair__de {
+  flex: none;
   font-size: 1.125rem;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -475,17 +505,22 @@ const chips = computed(() => visible.value.map(chipOf))
 
 @media (max-width: 1100px) {
   .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --cols: 4;
   }
 }
 
 @media (max-width: 860px) {
-  .similar__head,
-  .pairs {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .similar__head {
+    flex-direction: column;
+    align-items: stretch;
     margin-bottom: var(--sp-6);
+  }
+  .similar__head > :first-child,
+  .similar__head > :last-child {
+    flex: none;
+  }
+  .pairs > li {
+    flex-basis: 100%;
   }
   .pair:last-child {
     border-bottom: 1px solid var(--line);
@@ -504,8 +539,9 @@ const chips = computed(() => visible.value.map(chipOf))
 
 @media (max-width: 760px) {
   .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-4) var(--sp-2);
+    --cols: 2;
+    --cg: var(--sp-2);
+    row-gap: var(--sp-4);
   }
   .chip__vert {
     font-size: 1.5rem;
@@ -514,7 +550,7 @@ const chips = computed(() => visible.value.map(chipOf))
 
 @media (min-width: 561px) and (max-width: 760px) {
   .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --cols: 3;
   }
 }
 </style>

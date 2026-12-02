@@ -237,14 +237,23 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   contain-intrinsic-size: auto 720px;
 }
 
-/* 各段共用的题头：左边大标题，右边一段说明 */
+/* 各段共用的题头：左边大标题（5 份），右边一段说明（7 份），弹性布局横排、底边对齐 */
 .head {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--gap);
   row-gap: var(--sp-3);
   margin-bottom: var(--sp-8);
+}
+.head > * {
+  min-width: 0;
+}
+.head > :first-child {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+}
+.head > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
 }
 .head .lede {
   max-width: 32em;
@@ -252,10 +261,18 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 
 /* ── 时令：这是个什么节气 ── */
 .read__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  column-gap: var(--gap);
   row-gap: var(--sp-6);
+}
+.read__side {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+  min-width: 0;
+}
+.read__body {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
+  min-width: 0;
 }
 .facts {
   margin-top: var(--sp-4);
@@ -263,11 +280,17 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   border-top: 1px solid var(--ink);
 }
 .facts div {
-  display: grid;
-  grid-template-columns: 6em 1fr;
+  display: flex;
   align-items: baseline;
   padding-block: 12px;
   border-bottom: 1px solid var(--line);
+}
+.facts dt {
+  flex: 0 0 6rem;
+}
+.facts dd {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .facts dt {
   font-size: var(--fs-14);
@@ -320,13 +343,15 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   background: var(--paper-bright);
   border-block: 1px solid var(--line);
 }
+/* 三候：三栏等分 */
 .pentads__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   column-gap: var(--sp-4);
   row-gap: var(--sp-6);
 }
 .pentads__list li {
+  flex: 1 1 0;
+  min-width: 0;
   position: relative;
   padding-top: var(--sp-3);
   border-top: 1px solid var(--ink);
@@ -390,23 +415,35 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 }
 
 /* ── 习俗与时食 ── */
+/* 习俗、时食两栏等分 */
 .life__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   column-gap: clamp(32px, 6vw, 96px);
   row-gap: var(--sp-8);
+}
+.life__grid > * {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .entries {
   margin-top: var(--sp-4);
   border-top: 1px solid var(--ink);
 }
+/* 每一条：左边名目固定 7em，右边说明占满剩下的 */
 .entries li {
-  display: grid;
-  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
+  display: flex;
   align-items: baseline;
   column-gap: var(--sp-3);
   padding-block: var(--sp-3);
   border-bottom: 1px solid var(--line);
+}
+.entries h3 {
+  flex: 0 1 7rem;
+  min-width: 0;
+}
+.entries p {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .entries h3 {
   font-family: var(--font-display);
@@ -430,8 +467,9 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   border-block: 1px solid var(--c-edge);
 }
 .poem__inner {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 .poem__label {
@@ -470,24 +508,27 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 /* ── 前后节气：一条矮矮的收尾栏，左右各是各的颜色 ──
    这是翻页用的，不是一段内容：高度压在 ~80px，字号只比正文标题大一点，
    免得几百像素高的两块饱和色压过刚读完的那首诗和那幅画 */
+/* 第一行左右两扇门各占一半，下面一行（.pager__foot）占满整行 */
 .pager {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
   /* 覆盖 .defer 的 720px 估值：这一段只有 ~130px 高，估大了页尾会多出一片空白 */
   contain-intrinsic-size: auto 130px;
 }
 .pager__link {
-  display: grid;
-  align-content: center;
-  gap: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: clamp(76px, 6.5vw, 88px);
   padding: var(--sp-2) var(--gutter);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--edge, transparent);
 }
 .pager__link--next {
-  justify-items: end;
+  align-items: flex-end;
   text-align: right;
 }
 .pager__link:focus-visible {
@@ -545,7 +586,7 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 }
 /* 下面一行：回到别处的文字链接，加上键盘翻页的提示 */
 .pager__foot {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -571,8 +612,9 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   color: var(--ink-2);
 }
 .pager__keys kbd {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 28px;
   height: 28px;
   border: 1px solid var(--line);
@@ -590,19 +632,27 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 }
 
 @media (max-width: 860px) {
+  /* 窄屏：各段的横排都改成竖排 */
   .head,
   .read__grid,
-  .life__grid {
-    grid-template-columns: minmax(0, 1fr);
+  .life__grid,
+  .pentads__list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .head > :first-child,
+  .head > :last-child,
+  .read__side,
+  .read__body,
+  .life__grid > *,
+  .pentads__list li {
+    flex: none;
   }
   .head {
     margin-bottom: var(--sp-6);
   }
   .facts {
     max-width: none;
-  }
-  .pentads__list {
-    grid-template-columns: minmax(0, 1fr);
   }
   .pentads__text {
     max-width: none;
@@ -614,8 +664,13 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
     font-size: 1rem;
   }
   .entries li {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
     row-gap: 4px;
+  }
+  .entries h3,
+  .entries p {
+    flex: none;
   }
   .poem__lines {
     letter-spacing: 0.06em;

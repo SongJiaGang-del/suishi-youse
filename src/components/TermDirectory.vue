@@ -99,21 +99,31 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
   border-top: 1px solid var(--line);
 }
 
+/* 题头：左标题 5 份、右说明 7 份 */
 .dir__head {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--gap);
   row-gap: var(--sp-3);
+}
+.dir__head > * {
+  min-width: 0;
+}
+.dir__head > :first-child {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+}
+.dir__head > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
 }
 
 .season {
   margin-top: clamp(56px, 7vw, 96px);
 }
 
+/* 季名 | 时段 | 色条（推到最右） */
 .season__head {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
+  display: flex;
   align-items: baseline;
   column-gap: var(--sp-3);
   padding-bottom: var(--sp-2);
@@ -142,21 +152,29 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
   color: var(--ink-2);
 }
 .season__strip {
-  justify-self: end;
+  flex: 0 1 180px;
+  margin-left: auto;
   align-self: center;
   display: flex;
-  width: min(180px, 100%);
   height: 8px;
 }
 .season__strip i {
   flex: 1;
 }
 
+/* 六张笺一行，弹性布局换行；减 0.1px 防止取整后一行放不下 */
 .season__cards {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--sp-4) var(--sp-3);
+  --cols: 6;
+  --cg: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--sp-4);
+  column-gap: var(--cg);
   margin-top: var(--sp-4);
+}
+.season__cards > li {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--cg)) / var(--cols) - 0.1px);
+  min-width: 0;
 }
 
 .card {
@@ -244,26 +262,30 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
   writing-mode: vertical-rl;
 }
 
+/* 第一行：节气名（占满）+ 日期；第二行：色名整行 */
 .card__caption {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   row-gap: 2px;
   padding-top: 12px;
 }
 .card__name {
+  flex: 1 1 0;
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: var(--fs-20);
   letter-spacing: 0.12em;
 }
 .card__date {
+  flex: none;
   font-size: var(--fs-14);
   color: var(--ink-2);
   white-space: nowrap;
 }
 .card__color {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -297,7 +319,7 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
 
 @media (max-width: 1000px) {
   .season__cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --cols: 3;
   }
   .card__verse {
     font-size: clamp(1.0625rem, 2.6vw, 1.375rem);
@@ -306,10 +328,12 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
 
 @media (max-width: 760px) {
   .dir__head {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
   }
-  .season__head {
-    grid-template-columns: auto 1fr;
+  .dir__head > :first-child,
+  .dir__head > :last-child {
+    flex: none;
   }
   .season__strip {
     display: none;
@@ -318,8 +342,9 @@ const groups = SEASONS.map((s) => ({ ...s, cards: s.terms.map(cardOf) }))
 
 @media (max-width: 560px) {
   .season__cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-3) var(--sp-2);
+    --cols: 2;
+    --cg: var(--sp-2);
+    row-gap: var(--sp-3);
   }
   .card__verse {
     font-size: 1.125rem;

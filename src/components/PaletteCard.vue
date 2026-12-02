@@ -88,18 +88,37 @@ const swatches = computed(() => [
   --ink-2: var(--ink-2-wash);
 }
 
+/* 题头：左标题 5 份、右说明 7 份 */
 .palette__head {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: end;
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  align-items: flex-end;
+  column-gap: var(--gap);
   margin-bottom: var(--sp-8);
 }
+.palette__head > * {
+  min-width: 0;
+}
+.palette__head > :first-child {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+}
+.palette__head > :last-child {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
+}
 
+/* 主体：左边大色块 7 份，右边五格色表 5 份 */
 .palette__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--sp-3);
+  --gap: var(--sp-3);
+  display: flex;
+  gap: var(--gap);
+}
+.palette__grid > .main {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
+  min-width: 0;
+}
+.palette__grid > .rest {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+  min-width: 0;
 }
 
 .main {
@@ -146,9 +165,14 @@ const swatches = computed(() => [
   letter-spacing: 0.3em;
 }
 
+/* 五格竖排，平分整栏高度（和左边大色块一样高） */
 .rest {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   background: var(--paper-bright);
+}
+.rest > li {
+  flex: 1 1 auto;
 }
 .rest li + li {
   border-top: 1px solid var(--line);
@@ -208,7 +232,14 @@ const swatches = computed(() => [
 @media (max-width: 860px) {
   .palette__head,
   .palette__grid {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .palette__head > :first-child,
+  .palette__head > :last-child,
+  .palette__grid > .main,
+  .palette__grid > .rest {
+    flex: none;
   }
   .palette__head {
     row-gap: var(--sp-3);

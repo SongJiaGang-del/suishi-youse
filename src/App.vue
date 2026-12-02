@@ -63,8 +63,9 @@ main {
   position: fixed;
   inset: auto 0 32px 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   pointer-events: none;
 }
 .toast p {

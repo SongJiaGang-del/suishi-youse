@@ -155,6 +155,8 @@ onBeforeUnmount(() => {
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" />
         </svg>
       </button>
+      <RouterLink :to="{ name: 'seasons' }">时序</RouterLink>
+      <RouterLink :to="{ name: 'gallery' }">画卷</RouterLink>
       <RouterLink :to="{ name: 'palette' }">色谱</RouterLink>
       <RouterLink :to="{ name: 'about' }">关于</RouterLink>
     </nav>
@@ -194,6 +196,8 @@ onBeforeUnmount(() => {
 
         <nav class="sheet__main" aria-label="站点导航">
           <RouterLink :to="{ name: 'home' }" @click="toTop">岁时轮</RouterLink>
+          <RouterLink :to="{ name: 'seasons' }">时序</RouterLink>
+          <RouterLink :to="{ name: 'gallery' }">画卷</RouterLink>
           <RouterLink :to="{ name: 'palette' }">色谱</RouterLink>
           <RouterLink :to="{ name: 'about' }">关于</RouterLink>
         </nav>
@@ -210,8 +214,8 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 10;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* 弹性布局：站名靠左、日期靠右，导航在中间 */
+  display: flex;
   align-items: center;
   padding: 28px var(--gutter);
   color: var(--on-c);
@@ -224,7 +228,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  justify-self: start;
+  margin-right: auto;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: var(--fs-20);
@@ -276,7 +280,7 @@ onBeforeUnmount(() => {
 }
 
 .header__date {
-  justify-self: end;
+  margin-left: auto;
   font-size: 1.125rem;
   letter-spacing: 0.08em;
 }
@@ -310,9 +314,15 @@ onBeforeUnmount(() => {
   transform: translateY(-8px);
 }
 
+/* 导航加到六项后，中等宽度放不下日期：先收起日期，导航靠右 */
+@media (max-width: 1000px) {
+  .header__date {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .header {
-    grid-template-columns: 1fr auto;
     padding-block: 12px;
   }
   .header__brand {
@@ -385,7 +395,8 @@ onBeforeUnmount(() => {
 }
 
 .sheet__main {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   margin-top: var(--sp-2);
 }
 .sheet__main a {

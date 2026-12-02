@@ -162,7 +162,8 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 
 <style scoped>
 .about__head {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-2);
   padding-block: 168px var(--sp-6);
 }
@@ -187,14 +188,17 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 
 /* 每一节：左边小标题，右边正文，上面一条墨线，像书末的版权页 */
 .row {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  column-gap: clamp(32px, 6vw, 96px);
+  --gap: clamp(32px, 6vw, 96px);
+  display: flex;
+  column-gap: var(--gap);
   padding-block: var(--sp-6);
   border-top: 1px solid var(--ink);
 }
+/* 小标题占 4 份，正文占 8 份 */
 .row__title {
-  align-self: start;
+  flex: 0 1 calc((100% - var(--gap)) * 4 / 12);
+  min-width: 0;
+  align-self: flex-start;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: clamp(1.5rem, 2.6vw, var(--fs-28));
@@ -202,7 +206,10 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
   letter-spacing: 0.08em;
 }
 .row__text {
-  display: grid;
+  flex: 0 1 calc((100% - var(--gap)) * 8 / 12);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: var(--sp-2);
   max-width: 40em;
   line-height: 1.95;
@@ -222,9 +229,10 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
   max-width: none;
   border-top: 1px solid var(--line);
 }
+/* 每一行：序号 2.25rem | 节气 6.5rem | 画作占满剩下的 */
 .plate {
-  display: grid;
-  grid-template-columns: 2.25rem 6.5rem minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--sp-2);
   padding-block: 12px;
@@ -232,11 +240,14 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
   line-height: 1.7;
 }
 .plate__no {
+  flex: 0 0 2.25rem;
   font-size: var(--fs-14);
   letter-spacing: 0.1em;
   color: var(--ink-2);
 }
 .plate__term {
+  flex: 0 0 6.5rem;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -262,6 +273,8 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
   border-color: currentColor;
 }
 .plate__work {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: var(--fs-14);
   letter-spacing: 0.04em;
 }
@@ -283,19 +296,21 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 
 /* 字体 */
 .fonts {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   margin: var(--sp-1) 0 0;
   border-top: 1px solid var(--line);
 }
 .font {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: baseline;
   column-gap: var(--sp-3);
   padding-block: 12px;
   border-bottom: 1px solid var(--line);
 }
 .font dt {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -311,6 +326,7 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
   color: var(--ink-2);
 }
 .font dd {
+  flex: none;
   margin: 0;
   font-size: var(--fs-14);
   letter-spacing: 0.08em;
@@ -318,7 +334,8 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 }
 
 .limits {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   padding-left: 1.2em;
   list-style: disc;
@@ -329,8 +346,12 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 
 @media (max-width: 860px) {
   .row {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
     row-gap: var(--sp-2);
+  }
+  .row__title,
+  .row__text {
+    flex: none;
   }
 }
 
@@ -341,16 +362,27 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
 }
 
 @media (max-width: 560px) {
+  /* 序号 + 节气一行，画作换到下一行，和节气左对齐 */
   .plate {
-    grid-template-columns: 2rem minmax(0, 1fr);
     row-gap: 2px;
+  }
+  .plate__no {
+    flex-basis: 2rem;
+  }
+  .plate__term {
+    flex: 1 1 0;
   }
   .plate__work {
-    grid-column: 2;
+    flex: 0 0 100%;
+    padding-left: calc(2rem + var(--sp-2));
   }
   .font {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
     row-gap: 2px;
+  }
+  .font dt {
+    flex: none;
   }
 }
 </style>
