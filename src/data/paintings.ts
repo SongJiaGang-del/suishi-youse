@@ -1,18 +1,19 @@
 /**
- * 画里寻色：给节气配一幅题材对得上的古画，再在画里找出最接近节气色的一处。
+ * 画中设色：给节气配一幅题材对得上的古画，读出画里物候那一块用了哪几种颜色（palette），
+ * 再在画里找出最接近节气色的一处（x、y、hex、de，节气页“在画上寻色”起初圈的就是它）。
  *
  * 画都来自克利夫兰艺术博物馆（The Cleveland Museum of Art）的开放藏品，
  * 馆方以 Open Access 方式开放，图像为 CC0。一共二十四幅，每个节气一幅：
- * 张若霭《花鸟册》里的六开，加上另外十八幅宋元明清的册页和立轴。
+ * 张若霭《花鸟册》里的五开，加上另外十九幅宋元明清的册页和立轴。
  *
  * 题名：馆方给了中文题名的照录（转成简体），没有的据馆方英文题名意译，都不一定是画上原题。
- * 册页里没有单独题名的几开（张若霭、樊圻、边寿民），小题是据画面内容拟的。
+ * 册页里没有单独题名的几开（张若霭、樊圻、边寿民，萧云从的“冬景”），小题是据画面内容拟的。
  *
  * 配画只看题材：画的是这个节气的物候、花木或景致，才配给这个节气；颜色对不对得上不作为条件。
- * （寒露是唯一的例外，配的是颜色，那一条里写明了。）
  * 取色点是用程序（scripts/pick_subject.py）在画里的“主体”上找出来的：先框出花、叶、果、雪这些主体，
  * 把绢和纸的底子（与整幅画中位色相差很小的像素）剔掉，再把图缩到 300 像素宽，取主体占满的小块平均色，
  * 与节气色算 CIEDE2000 色差，取最接近的一处。subject 写明取的是什么。差多少就写多少。
+ * 色带是 scripts/read_palette.py 读出的：物候那一块剔掉底子，在 Lab 里聚类，相近的并成一类，最多五种。
  * marks 是画上的物候标注：只有画里真画了的才链到三候里的某一候，其余只标出是什么。
  *
  * 网页用图都裁掉了裱边；樊圻册页的几开连对开的题跋一起裁掉了。
@@ -60,6 +61,11 @@ export interface Mark {
   pentad?: 0 | 1 | 2
 }
 
+export interface Swatch {
+  hex: string
+  share: number
+}
+
 export interface Plate {
   /** 节气序号，1–24，自立春起 */
   term: number
@@ -78,6 +84,13 @@ export interface Plate {
   hex: string
   /** 与节气色的 CIEDE2000 色差 */
   de: number
+  /** 读色读的是画里的什么（物候那一块） */
+  paletteOf: string
+  /**
+   * 画中设色：物候那一块用了哪几种颜色（scripts/read_palette.py 读出），按所占比例从大到小，最多五种。
+   * share 是百分比，合计约 100。水墨、淡设色的画只读得出一两种，不凑数。
+   */
+  palette: Swatch[]
   /** 裁成竖幅小图时的焦点，百分比 */
   focus: [number, number]
 }
@@ -128,7 +141,6 @@ export const PAINTINGS: Painting[] = [
   zhang(4, 'd', '石竹', 'Pinks', 646),
   zhang(5, 'e', '牡丹', 'Peony', 649),
   zhang(6, 'f', '蔷薇', 'Rose', 651),
-  zhang(7, 'g', '蓝花藤蔓', 'Climbing Blue Flowers', 647),
   zhang(10, 'j', '梅禽', 'Bird with Plum Blossoms', 645),
 
   fan(2, '江村酒旗', 708, 504),
@@ -180,18 +192,18 @@ export const PAINTINGS: Painting[] = [
     h: 893,
   },
   {
-    acc: '1986.49.5',
-    artist: '翟大坤',
-    years: '？–1804',
+    acc: '1967.192',
+    artist: '恽寿平',
+    years: '1633–1690',
     dynasty: '清',
-    date: '1775 年',
-    work: '盛夏江村',
-    format: '册页',
-    name: '盛夏江村',
-    subtitle: 'River Village in High Summer',
+    date: '1685 年',
+    work: '芍药图',
+    format: '立轴',
+    name: '芍药图',
+    subtitle: 'Herbaceous Peony',
     medium: '绢本设色',
-    w: 665,
-    h: 867,
+    w: 544,
+    h: 900,
   },
   {
     acc: '1999.6',
@@ -252,19 +264,32 @@ export const PAINTINGS: Painting[] = [
     h: 500,
   },
   {
-    acc: '1997.102',
-    artist: '文徵明',
-    years: '1470–1559',
-    dynasty: '明',
-    date: '1551 年',
-    work: '古木寒泉图',
-    format: '立轴',
-    name: '古木寒泉图',
-    subtitle: 'Old Trees by a Wintry Brook',
+    acc: '1955.302.8',
+    artist: '萧云从',
+    years: '1596–1673',
+    dynasty: '清',
+    date: '1668 年',
+    work: '山水图册',
+    format: '册页',
+    name: '冬景',
+    subtitle: 'Album of Seasonal Landscapes, Leaf H',
     medium: '纸本淡设色',
-    detail: true,
-    w: 342,
-    h: 491,
+    w: 629,
+    h: 841,
+  },
+  {
+    acc: '1982.68.3',
+    artist: '华嵒',
+    years: '1682–约 1765',
+    dynasty: '清',
+    date: '1745 年',
+    work: '诗意山水册',
+    format: '册页',
+    name: '采菊东篱',
+    subtitle: 'Album of Landscape Paintings Illustrating Old Poems: Man with a Staff Admires Chrysanthemums at a Fence',
+    medium: '纸本淡设色',
+    w: 900,
+    h: 761,
   },
   {
     acc: '1955.37.11',
@@ -336,6 +361,8 @@ export const PLATES: Plate[] = [
     y: 6.9,
     hex: '#A8B2A5',
     de: 18.6,
+    paletteOf: '早春的山坡',
+    palette: [{ hex: '#87887B', share: 50 }, { hex: '#9EA89C', share: 38 }, { hex: '#65655A', share: 12 }],
     marks: [
       { x: 24, y: 62, label: '溪水', pentad: 0, note: '溪水不再结冰，对着“东风解冻”' },
       { x: 70, y: 40, label: '梅花', note: '画上点明早春的，是这几树梅花' },
@@ -351,6 +378,8 @@ export const PLATES: Plate[] = [
     y: 87.8,
     hex: '#6D5B3E',
     de: 45.7,
+    paletteOf: '汀洲与归雁',
+    palette: [{ hex: '#61503A', share: 100 }],
     marks: [
       { x: 21, y: 21, label: '雁', pentad: 1, note: '一行雁往北飞' },
       { x: 36, y: 32, label: '雁', pentad: 1 },
@@ -366,6 +395,8 @@ export const PLATES: Plate[] = [
     y: 16.6,
     hex: '#BB8389',
     de: 10.3,
+    paletteOf: '蔷薇',
+    palette: [{ hex: '#AA6B74', share: 37 }, { hex: '#894E5C', share: 27 }, { hex: '#4D6139', share: 19 }, { hex: '#8A775F', share: 9 }, { hex: '#384637', share: 8 }],
     marks: [
       { x: 27, y: 30, label: '蔷薇花', note: '花信风里惊蛰三候是桃、棣棠、蔷薇；这一开画的是第三种' },
     ],
@@ -380,6 +411,8 @@ export const PLATES: Plate[] = [
     y: 17.3,
     hex: '#BCA274',
     de: 20.0,
+    paletteOf: '柳下的花鸟',
+    palette: [{ hex: '#A08058', share: 38 }, { hex: '#524A3C', share: 27 }, { hex: '#595F44', share: 21 }, { hex: '#747556', share: 7 }, { hex: '#BFA78F', share: 7 }],
     marks: [
       { x: 10, y: 12, label: '垂柳', note: '柳条抽青' },
       { x: 41, y: 22, label: '聚禽', note: '树下聚着孔雀、喜鹊和小鸟' },
@@ -395,6 +428,8 @@ export const PLATES: Plate[] = [
     y: 36.9,
     hex: '#BCA486',
     de: 24.9,
+    paletteOf: '雨后的山与柳',
+    palette: [{ hex: '#756654', share: 71 }, { hex: '#817B5D', share: 15 }, { hex: '#C0A282', share: 9 }, { hex: '#4C443A', share: 5 }],
     marks: [
       { x: 28, y: 61, label: '酒旗', note: '“牧童遥指杏花村”' },
       { x: 12, y: 43, label: '远山', note: '雨后的山色' },
@@ -410,6 +445,8 @@ export const PLATES: Plate[] = [
     y: 44.0,
     hex: '#88944E',
     de: 8.4,
+    paletteOf: '牡丹的花与叶',
+    palette: [{ hex: '#506939', share: 38 }, { hex: '#848C51', share: 23 }, { hex: '#9D544A', share: 16 }, { hex: '#B67759', share: 15 }, { hex: '#364A33', share: 9 }],
     marks: [
       { x: 20, y: 50, label: '牡丹', note: '花信风里，谷雨一候就是牡丹' },
     ],
@@ -417,15 +454,19 @@ export const PLATES: Plate[] = [
   },
   {
     term: 7,
-    acc: '1986.49.5',
-    why: '立夏是夏天的开始。这一开画的是水边的村子，柳树已经长得很密。馆方题名说的是“盛夏”，时令比立夏晚一些；配在这里，取的是它夏木成荫的样子。',
-    subject: '垂柳枝叶',
-    x: 23.0,
-    y: 61.4,
-    hex: '#71624B',
-    de: 35.9,
+    acc: '1967.192',
+    why: '民间说“谷雨三朝看牡丹，立夏三朝看芍药”：牡丹开过，接着开的就是芍药。芍药又叫“殿春”，是春天最后开的花，它开完，夏天就到了。谷雨配的是牡丹，立夏就配恽寿平的这幅芍药。要说明的是，画上的题款写的是“乙丑秋日”，是秋天题的；馆方还说，这几朵花画得有些萎、有些淡，或许寄托着画家作为明遗民的心事。',
+    subject: '芍药叶',
+    x: 70.7,
+    y: 64.1,
+    hex: '#978C55',
+    de: 26.8,
+    paletteOf: '芍药的花与叶',
+    palette: [{ hex: '#B09857', share: 49 }, { hex: '#887C42', share: 35 }, { hex: '#696636', share: 8 }, { hex: '#EFDDC9', share: 8 }],
     marks: [
-      { x: 48, y: 72, label: '垂柳', note: '夏木成荫' },
+      { x: 31, y: 36, label: '白芍药', note: '“立夏三朝看芍药”' },
+      { x: 72, y: 48, label: '粉紫芍药', note: '芍药又叫“殿春”，开在春天的末尾' },
+      { x: 90, y: 13, label: '题款', note: '恽寿平自题仿北宋没骨花，落款“乙丑秋日”' },
     ],
     focus: [50, 50],
   },
@@ -438,6 +479,8 @@ export const PLATES: Plate[] = [
     y: 59.5,
     hex: '#D19F5A',
     de: 13.1,
+    paletteOf: '石竹',
+    palette: [{ hex: '#8F9147', share: 24 }, { hex: '#56693D', share: 23 }, { hex: '#939773', share: 20 }, { hex: '#854645', share: 17 }, { hex: '#BC9085', share: 16 }],
     marks: [
       { x: 61, y: 60, label: '石竹', note: '五六月开花' },
     ],
@@ -452,6 +495,8 @@ export const PLATES: Plate[] = [
     y: 36.2,
     hex: '#DDB18D',
     de: 12.6,
+    paletteOf: '枇杷',
+    palette: [{ hex: '#D9AD93', share: 33 }, { hex: '#B4A796', share: 27 }, { hex: '#948879', share: 20 }, { hex: '#736C60', share: 13 }, { hex: '#4C4940', share: 8 }],
     marks: [
       { x: 33, y: 43, label: '枇杷', note: '初夏结果' },
     ],
@@ -466,6 +511,8 @@ export const PLATES: Plate[] = [
     y: 66.3,
     hex: '#7C352D',
     de: 15.8,
+    paletteOf: '石榴花',
+    palette: [{ hex: '#5C4221', share: 61 }, { hex: '#6F3424', share: 39 }],
     marks: [
       { x: 77, y: 63, label: '石榴花', note: '农历五月是“榴月”' },
     ],
@@ -480,6 +527,8 @@ export const PLATES: Plate[] = [
     y: 32.7,
     hex: '#D8ADAA',
     de: 7.2,
+    paletteOf: '锦葵',
+    palette: [{ hex: '#CCA499', share: 53 }, { hex: '#E4CFBF', share: 16 }, { hex: '#BC8283', share: 15 }, { hex: '#AD6872', share: 10 }, { hex: '#858D56', share: 5 }],
     marks: [
       { x: 17, y: 36, label: '锦葵', note: '盛夏的花' },
     ],
@@ -494,6 +543,8 @@ export const PLATES: Plate[] = [
     y: 40.3,
     hex: '#88714F',
     de: 25.0,
+    paletteOf: '风雨中的树',
+    palette: [{ hex: '#413B2F', share: 100 }],
     marks: [
       { x: 14, y: 22, label: '斜风急雨', pentad: 2, note: '对着“大雨时行”' },
       { x: 40, y: 45, label: '被风吹弯的树' },
@@ -509,6 +560,8 @@ export const PLATES: Plate[] = [
     y: 73.8,
     hex: '#9E9A60',
     de: 11.9,
+    paletteOf: '秋柳',
+    palette: [{ hex: '#818653', share: 65 }, { hex: '#9F9765', share: 13 }, { hex: '#676C3E', share: 10 }, { hex: '#A48F73', share: 6 }, { hex: '#686150', share: 6 }],
     marks: [
       { x: 30, y: 40, label: '柳枝上的蝉', pentad: 2, note: '对着“寒蝉鸣”' },
     ],
@@ -523,6 +576,8 @@ export const PLATES: Plate[] = [
     y: 18.9,
     hex: '#CEA46B',
     de: 3.9,
+    paletteOf: '将熟的稻子',
+    palette: [{ hex: '#C69F65', share: 67 }, { hex: '#A38555', share: 12 }, { hex: '#BA9885', share: 12 }, { hex: '#937A63', share: 4 }, { hex: '#9F6F49', share: 4 }],
     marks: [
       { x: 35, y: 60, label: '发黄的稻叶', pentad: 2, note: '对着“禾乃登”' },
       { x: 45, y: 35, label: '秋虫' },
@@ -538,6 +593,8 @@ export const PLATES: Plate[] = [
     y: 90.1,
     hex: '#C0AF9E',
     de: 21.6,
+    paletteOf: '芦荡',
+    palette: [{ hex: '#BCAA99', share: 60 }, { hex: '#776C65', share: 20 }, { hex: '#96877C', share: 10 }, { hex: '#DB917D', share: 5 }, { hex: '#4E4441', share: 4 }],
     marks: [
       { x: 72, y: 16, label: '雁', pentad: 0, note: '对着“鸿雁来”' },
       { x: 22, y: 62, label: '雁', pentad: 0 },
@@ -553,6 +610,8 @@ export const PLATES: Plate[] = [
     y: 66.9,
     hex: '#AC8D7D',
     de: 17.8,
+    paletteOf: '丹桂',
+    palette: [{ hex: '#9D998B', share: 80 }, { hex: '#807869', share: 11 }, { hex: '#AE9889', share: 8 }],
     marks: [
       { x: 35, y: 38, label: '丹桂', note: '农历八月又叫“桂月”' },
     ],
@@ -560,17 +619,21 @@ export const PLATES: Plate[] = [
   },
   {
     term: 17,
-    acc: '1967.193.g',
-    why: '这一开配的是颜色，不是时令：画上是攀藤的蓝花，馆方题名只写“蓝花藤蔓”，没有说是什么花。整本册页里，数它的蓝最接近黛蓝。',
-    subject: '蓝花',
-    x: 67.0,
-    y: 26.4,
-    hex: '#3F5061',
-    de: 2.5,
+    acc: '1982.68.3',
+    why: '寒露三候的最后一候是“菊有黄华”：菊花到这时开得正盛，重阳登高赏菊，也多落在寒露前后。这一开是华嵒画的陶渊明诗意，画上自题的就是陶渊明《饮酒》里“结庐在人境”那一首：一位高士拄杖走过林间，篱笆下开着一丛橙黄的菊花，正是“采菊东篱下，悠然见南山”。',
+    subject: '菊叶',
+    x: 69.7,
+    y: 87.4,
+    hex: '#89877D',
+    de: 27.1,
+    paletteOf: '篱下的菊丛',
+    palette: [{ hex: '#AAA599', share: 42 }, { hex: '#8C8679', share: 31 }, { hex: '#DFB49D', share: 13 }, { hex: '#6D675A', share: 7 }, { hex: '#DA8E72', share: 7 }],
     marks: [
-      { x: 45, y: 45, label: '蓝花', note: '这一开是按颜色配的，不是按时令' },
+      { x: 45, y: 91, label: '篱下的菊花', pentad: 2, note: '对着“菊有黄华”' },
+      { x: 41, y: 55, label: '拄杖的高士', note: '画的是陶渊明“采菊东篱下”' },
+      { x: 10, y: 50, label: '题诗', note: '华嵒自题陶渊明《饮酒》' },
     ],
-    focus: [50, 50],
+    focus: [50, 70],
   },
   {
     term: 18,
@@ -581,6 +644,8 @@ export const PLATES: Plate[] = [
     y: 74.8,
     hex: '#A45F4B',
     de: 3.5,
+    paletteOf: '经霜的红树',
+    palette: [{ hex: '#965F47', share: 56 }, { hex: '#A17F56', share: 41 }, { hex: '#6D4830', share: 3 }],
     marks: [
       { x: 45, y: 68, label: '经霜的红树', pentad: 1, note: '对着“草木黄落”' },
     ],
@@ -588,18 +653,21 @@ export const PLATES: Plate[] = [
   },
   {
     term: 19,
-    acc: '1997.102',
-    why: '立冬，水始冰，地始冻。这幅画题为“古木寒泉”：几株老树，一道溪水从石间流过。要说明的是，画上的题款写的是五月，它并不是在冬天画的；配在这里，取的是画题里的那个“寒”字。',
-    subject: '老树枝叶',
-    x: 63.7,
-    y: 29.0,
-    hex: '#807C70',
-    de: 11.6,
+    acc: '1955.302.8',
+    why: '立冬是冬天的开始，多在农历十月前后。这一开出自萧云从的四季山水，和立春那一开是同一本册子。画家在画上自题了一首冬日的诗，落款“戊申十月”，写明了画的就是十月：远山青灰，松色苍苍，亭前一株梅已经开了。诗里说“梅花又放亭前树”，这是十月小阳春的景象。',
+    subject: '松针',
+    x: 77.3,
+    y: 55.4,
+    hex: '#83857B',
+    de: 9.0,
+    paletteOf: '冬日的山与松',
+    palette: [{ hex: '#9A9382', share: 49 }, { hex: '#7F7869', share: 27 }, { hex: '#676254', share: 14 }, { hex: '#504C40', share: 6 }, { hex: '#D19F7F', share: 4 }],
     marks: [
-      { x: 20, y: 62, label: '寒泉', note: '水始冰，从石间流下' },
-      { x: 65, y: 30, label: '老树' },
+      { x: 52, y: 13, label: '题诗', note: '落款“戊申十月”，画的是十月的冬日' },
+      { x: 30, y: 72, label: '亭前的梅', note: '诗里说“梅花又放亭前树”' },
+      { x: 82, y: 75, label: '屋里的人', note: '冬日闭门，独坐自适' },
     ],
-    focus: [50, 30],
+    focus: [55, 55],
   },
   {
     term: 20,
@@ -610,6 +678,8 @@ export const PLATES: Plate[] = [
     y: 59.1,
     hex: '#D5CCB6',
     de: 12.5,
+    paletteOf: '雪地',
+    palette: [{ hex: '#C8BDA7', share: 75 }, { hex: '#9B9381', share: 18 }, { hex: '#7D7868', share: 7 }],
     marks: [
       { x: 15, y: 12, label: '阴沉的天色', pentad: 2, note: '对着“闭塞而成冬”' },
       { x: 72, y: 75, label: '雪地里的人' },
@@ -625,6 +695,8 @@ export const PLATES: Plate[] = [
     y: 69.6,
     hex: '#B9AA96',
     de: 15.8,
+    paletteOf: '雪竹与白鹭',
+    palette: [{ hex: '#7B6D58', share: 51 }, { hex: '#BCA78D', share: 49 }],
     marks: [
       { x: 30, y: 15, label: '压雪的竹' },
       { x: 35, y: 55, label: '白鹭' },
@@ -641,6 +713,8 @@ export const PLATES: Plate[] = [
     y: 86.7,
     hex: '#453F36',
     de: 10.9,
+    paletteOf: '墨梅',
+    palette: [{ hex: '#605340', share: 100 }],
     marks: [
       { x: 15, y: 25, label: '月' },
       { x: 50, y: 30, label: '梅', note: '“九九消寒图”画的就是一枝素梅' },
@@ -656,6 +730,8 @@ export const PLATES: Plate[] = [
     y: 40.9,
     hex: '#7D6355',
     de: 20.4,
+    paletteOf: '梅枝',
+    palette: [{ hex: '#816F59', share: 31 }, { hex: '#96856C', share: 28 }, { hex: '#AF867B', share: 19 }, { hex: '#C5A499', share: 11 }, { hex: '#635240', share: 11 }],
     marks: [
       { x: 80, y: 35, label: '梅花', note: '花信风从小寒数起，头一候是梅花' },
       { x: 43, y: 27, label: '枝头的鸟' },
@@ -671,6 +747,8 @@ export const PLATES: Plate[] = [
     y: 24.2,
     hex: '#4E483E',
     de: 10.6,
+    paletteOf: '寒鸦',
+    palette: [{ hex: '#98886D', share: 69 }, { hex: '#6B604B', share: 24 }, { hex: '#474032', share: 6 }],
     marks: [
       { x: 47, y: 26, label: '寒鸦', note: '大寒色叫鸦青' },
       { x: 12, y: 28, label: '老树' },

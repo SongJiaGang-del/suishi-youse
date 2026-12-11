@@ -45,7 +45,7 @@ npm run fonts    # 重新生成“岁时宋”字体（改了页面上的文字�
 | `terms.ts` | 二十四节气本身：名称、拼音、黄经、节气色（名称、拼音、色值）、两句色彩意象、三候、所属季节。也有“今天是哪个节气”的计算（`termOfDate`） |
 | `solarTermDates.ts` | 2024–2040 年每年二十四个节气的交节日期（北京时间） |
 | `content.ts` | 每个节气的正文：一句话简介、两段说明、三候的白话解释、习俗、时令吃食、一首诗、色名的由来。顺序与 `terms.ts` 相同，都是自立春起 |
-| `paintings.ts` | 二十四幅古画的出处，以及每个节气配哪一幅、画里取色的位置与色差 |
+| `paintings.ts` | 二十四幅古画的出处，以及每个节气配哪一幅、画中设色的色带（`scripts/read_palette.py` 读出）、画里取色的位置与色差（`scripts/pick_subject.py`） |
 
 其余：`src/utils/color.ts` 是颜色计算（对比度、混色、CIEDE2000 色差、由节气色推出页面用的深色与浅色）；`src/composables/useTerm.ts` 把当前节气的颜色写成 CSS 变量，整页换色就是从这里来的。
 
@@ -54,15 +54,18 @@ npm run fonts    # 重新生成“岁时宋”字体（改了页面上的文字�
 - 色名、色值、意象、三候：改 `terms.ts` 里 `ROWS` 对应的一行。
 - 正文、习俗、诗：改 `content.ts` 里对应的一项。
 - 改了色值，要回头看一下：对比度（页面标题用的深色是自动算的，不用管）、色谱页里的相近色提示（也是自动的）、**以及 `public/og-cover.png` 要重新画**（见下面“分享卡片”）。
-- 配画时记在 `paintings.ts` 里的 `hex` 与 `de`（画里取到的颜色、与节气色的色差）是改色值之前算的，改了色值后需要重新算。
+- 配画时记在 `paintings.ts` 里的 `hex` 与 `de`（画里取到的颜色、与节气色的色差）是改色值之前算的，改了色值后要重跑 `scripts/pick_subject.py`。“画中设色”的色带与节气色无关，不用重算。
 
 ### 换一幅画
 
 1. 从克利夫兰艺术博物馆的开放获取藏品下载图片：`https://openaccess-cdn.clevelandart.org/{藏品号}/{藏品号}_web.jpg`（图像为 CC0），存到 `public/album/{藏品号}_web.jpg`。
 2. 在 `paintings.ts` 的 `PAINTINGS` 里加一项出处（藏品号 `acc`、画家、朝代与年代、作品名、中文题名、馆方英文题名、质地、网页图的像素宽高 `w`/`h` 等，字段见文件里的 `Painting` 类型）。
-3. 在 `PLATES` 里把对应节气的 `acc` 指向这幅画，并填：为什么配这幅（`why`）、取色点在图上的位置（`x`、`y`，百分比）、取到的颜色（`hex`）、与节气色的色差（`de`，用 `utils/color.ts` 的 `deltaE` 算）、竖幅小图的焦点（`focus`）。
+3. 在 `PLATES` 里把对应节气的 `acc` 指向这幅画，并填：为什么配这幅（`why`）、画上的物候标注（`marks`）、竖幅小图的焦点（`focus`）。
+4. 在 `scripts/pick_subject.py` 的 `SUBJECTS` 里给这个节气框出画里的主体（花、叶、果、雪），运行 `python scripts/pick_subject.py`，把输出的取色点（`subject`、`x`、`y`、`hex`、`de`）填进去；这是节气页“在画上寻色”起初圈出的那一处。
+5. 在 `scripts/read_palette.py` 的 `REGIONS` 里写明读色读的是什么（不写框就沿用上一步的框），运行 `python scripts/read_palette.py`，把这个节气的 `paletteOf` 与 `palette` 填进去；这是“画中设色”的色带。
+6. 运行 `npm run thumbs` 生成首页用的小图；`why` 等文字里有新字的话，再运行 `npm run fonts`。
 
-取色点目前是手工找的，仓库里没有自动取色的脚本。
+两个脚本都要 Pillow、numpy 与 scikit-image。
 
 ### 延长节气日期表
 

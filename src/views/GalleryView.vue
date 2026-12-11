@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTerm } from '../composables/useTerm'
 import {
-  closeness,
   HOLDER,
   LICENSE,
   paintingImage,
@@ -208,7 +207,7 @@ const scrollCount = items.length - albumCount
         <header class="stats__head">
           <h2 id="stats-title" v-reveal class="section-title">画从哪里来</h2>
           <p v-reveal="80" class="lede">
-            二十四幅画都来自{{ HOLDER }}的开放藏品，图像为 <span class="latin">{{ LICENSE }}</span>，可以自由使用。配画只看题材，不看颜色；画里离节气色最近的一处，在每个节气页的“画里寻色”一段里标了出来。
+            二十四幅画都来自{{ HOLDER }}的开放藏品，图像为 <span class="latin">{{ LICENSE }}</span>，可以自由使用。配画只看题材，不看颜色；画里物候那一块用了哪几种颜色，在每个节气页的“画中设色”一段里读了出来，还可以自己在画上寻色。
           </p>
         </header>
 
@@ -286,12 +285,19 @@ const scrollCount = items.length - albumCount
             </p>
             <p class="lb__sub latin">{{ current.painting.subtitle }}</p>
             <p class="lb__why">{{ current.plate.why }}</p>
-            <p class="lb__pick">
-              画里取色：{{ current.plate.subject }}
-              <i :style="{ background: current.plate.hex }" aria-hidden="true"></i>
-              与{{ current.term.color.name }}的色差
-              <span class="latin">ΔE {{ current.plate.de.toFixed(1) }}</span>，{{ closeness(current.plate.de) }}。
-            </p>
+            <div class="lb__pick">
+              <p>画中设色：{{ current.plate.paletteOf }}</p>
+              <ul class="lb__tones" :aria-label="`画中设色：${current.plate.paletteOf}`">
+                <li
+                  v-for="s in current.plate.palette"
+                  :key="s.hex"
+                  :style="{ flexGrow: s.share, background: s.hex }"
+                  :title="`${s.hex}，约占 ${s.share}%`"
+                >
+                  <span class="sr-only">{{ s.hex }}，约占 {{ s.share }}%</span>
+                </li>
+              </ul>
+            </div>
             <p class="lb__links">
               <RouterLink class="link" :to="{ name: 'term', params: { slug: current.term.slug } }" @click="close">
                 进入{{ current.term.name }}<span aria-hidden="true">→</span>
@@ -638,19 +644,12 @@ const scrollCount = items.length - albumCount
   font-weight: 600;
   letter-spacing: 0.16em;
 }
-.lb__term i,
-.lb__pick i {
+.lb__term i {
   flex: none;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgb(245 240 230 / 0.4);
-}
-.lb__pick i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-inline: 4px;
 }
 .lb__title {
   font-family: var(--font-display);
@@ -671,6 +670,17 @@ const scrollCount = items.length - albumCount
 .lb__pick {
   font-size: var(--fs-14);
   color: rgb(245 240 230 / 0.8);
+}
+.lb__tones {
+  display: flex;
+  height: 22px;
+  margin-top: 6px;
+  max-width: 320px;
+  box-shadow: 0 0 0 1px rgb(245 240 230 / 0.25);
+}
+.lb__tones li {
+  flex-basis: 0;
+  min-width: 14px;
 }
 .lb__links {
   display: flex;

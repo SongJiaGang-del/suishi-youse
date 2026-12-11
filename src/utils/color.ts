@@ -65,17 +65,83 @@ export function washOf(hex: string): string {
   return mix(hex, PAPER, 0.82)
 }
 
-/** sRGB → CIE Lab（D65），算色差用 */
-function toLab(hex: string): [number, number, number] {
-  const [r, g, b] = hexToRgb(hex).map((v) => {
-    const s = v / 255
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
+export type Lab = [number, number, number]
+
+/** sRGB 0–255 → 线性光，查表（画上逐像素换算时用，省得每个像素都算一次乘方） */
+const LINEAR = Array.from({ length: 256 }, (_, v) => {
+  const s = v / 255
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+})
+
+/** sRGB（0–255）→ CIE Lab（D65） */
+export function rgbToLab(r8: number, g8: number, b8: number): Lab {
+  const r = LINEAR[Math.round(r8)]
+  const g = LINEAR[Math.round(g8)]
+  const b = LINEAR[Math.round(b8)]
   const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116)
   const fx = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047)
   const fy = f(0.2126729 * r + 0.7151522 * g + 0.072175 * b)
   const fz = f((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883)
   return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
+}
+
+/** sRGB → CIE Lab（D65），算色差用 */
+export function toLab(hex: string): Lab {
+  return rgbToLab(...hexToRgb(hex))
+}
+
+const rad = (deg: number) => (deg * Math.PI) / 180
+const deg = (r: number) => ((r * 180) / Math.PI + 360) % 360
+
+/**
+ * CIEDE2000 色差。画作取色的脚本（scripts/pick_subject.py）用的就是它，
+ * 页面上现场取色也用它，两边的数字才对得上。约 2 是肉眼刚能分辨，7 以内算相近，20 以上已是两种颜色。
+ */
+export function deltaE2000(x: Lab, y: Lab): number {
+  const [l1, a1, b1] = x
+  const [l2, a2, b2] = y
+  const cBar = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2
+  const g = 0.5 * (1 - Math.sqrt(cBar ** 7 / (cBar ** 7 + 25 ** 7)))
+  const a1p = (1 + g) * a1
+  const a2p = (1 + g) * a2
+  const c1 = Math.hypot(a1p, b1)
+  const c2 = Math.hypot(a2p, b2)
+  const h1 = c1 === 0 ? 0 : deg(Math.atan2(b1, a1p))
+  const h2 = c2 === 0 ? 0 : deg(Math.atan2(b2, a2p))
+  let dh = 0
+  if (c1 * c2 !== 0) {
+    dh = h2 - h1
+    if (dh > 180) dh -= 360
+    else if (dh < -180) dh += 360
+  }
+  const dL = l2 - l1
+  const dC = c2 - c1
+  const dH = 2 * Math.sqrt(c1 * c2) * Math.sin(rad(dh / 2))
+  const lp = (l1 + l2) / 2
+  const cp = (c1 + c2) / 2
+  let hp = h1 + h2
+  if (c1 * c2 !== 0) {
+    if (Math.abs(h1 - h2) <= 180) hp = (h1 + h2) / 2
+    else hp = h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2
+  }
+  const t =
+    1 -
+    0.17 * Math.cos(rad(hp - 30)) +
+    0.24 * Math.cos(rad(2 * hp)) +
+    0.32 * Math.cos(rad(3 * hp + 6)) -
+    0.2 * Math.cos(rad(4 * hp - 63))
+  const dTheta = 30 * Math.exp(-(((hp - 275) / 25) ** 2))
+  const rc = 2 * Math.sqrt(cp ** 7 / (cp ** 7 + 25 ** 7))
+  const sl = 1 + (0.015 * (lp - 50) ** 2) / Math.sqrt(20 + (lp - 50) ** 2)
+  const sc = 1 + 0.045 * cp
+  const sh = 1 + 0.015 * cp * t
+  const rt = -Math.sin(rad(2 * dTheta)) * rc
+  return Math.sqrt((dL / sl) ** 2 + (dC / sc) ** 2 + (dH / sh) ** 2 + rt * (dC / sc) * (dH / sh))
+}
+
+/** 两个色值之间的 CIEDE2000 色差 */
+export function deltaE00(a: string, b: string): number {
+  return deltaE2000(toLab(a), toLab(b))
 }
 
 /** 两个颜色在 Lab 空间里的距离（ΔE76）：约 2 是肉眼刚能分辨，10 以上一眼能看出是两种颜色 */
