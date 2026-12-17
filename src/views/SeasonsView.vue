@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { illustOf } from '../data/illust'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useTerm } from '../composables/useTerm'
 import { contentOf } from '../data/content'
@@ -223,6 +224,15 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
               </div>
+              <!-- 右边一幅竖的岁时风俗图，点进节气页 -->
+              <RouterLink
+                class="node__pic"
+                :to="{ name: 'term', params: { slug: r.term.slug } }"
+                tabindex="-1"
+                aria-hidden="true"
+              >
+                <img :src="illustOf(r.term).scene" width="832" height="1216" alt="" loading="lazy" decoding="async" />
+              </RouterLink>
             </li>
           </ol>
         </section>
@@ -473,6 +483,24 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 6px;
 }
+/* 岁时风俗图缩略：宣纸衬边，悬停略放大 */
+.node__pic {
+  flex: 0 0 clamp(96px, 11vw, 140px);
+  padding: 5px;
+  background: var(--paper-bright);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 26px -20px rgb(0 0 0 / 0.5);
+  overflow: hidden;
+}
+.node__pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 1s var(--ease);
+}
+.node__pic:hover img {
+  transform: scale(1.05);
+}
 .node__name {
   display: flex;
   flex-wrap: wrap;
@@ -678,6 +706,9 @@ onBeforeUnmount(() => {
   .node__body {
     flex: 0 0 100%;
     padding-left: 29px;
+  }
+  .node__pic {
+    display: none;
   }
   .node__more dl {
     flex-direction: column;

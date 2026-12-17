@@ -110,6 +110,19 @@ const itemCount = (SOLAR_TERM_LAST_YEAR - SOLAR_TERM_FIRST_YEAR + 1) * 24
         </div>
       </section>
 
+      <section v-reveal class="row" aria-labelledby="a-illust">
+        <h2 id="a-illust" class="row__title">新绘插画</h2>
+        <div class="row__text">
+          <p>
+            节气页里的“岁时风俗图”（每个节气一幅竖幅）和三候小图（每候一幅，共七十二幅）不是古画，是本站新绘的：由我们写好每幅画的画面——这个节气的景致、习俗和人物，每一候的花鸟草虫——在本机用 ComfyUI 运行 Krea-2 Turbo 模型生成，再逐张挑选，不合用的换种子重画。
+          </p>
+          <p>
+            画风有意仿清代宫廷风俗画与花鸟册页的绢本设色，让它们和上面那二十四幅真古画放在一起不打架；颜色以各节气的主色为基调。画中的习俗取自本页文字，细节（服饰、器物、人物神态）是模型画的，不作考据用。
+          </p>
+          <p class="note">画面描述与生成脚本在项目的 scripts/illust_prompts.py 与 scripts/gen_illust.py。</p>
+        </div>
+      </section>
+
       <section v-reveal class="row" aria-labelledby="a-font">
         <h2 id="a-font" class="row__title">字体与许可</h2>
         <div class="row__text">

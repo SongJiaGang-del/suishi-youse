@@ -6,13 +6,14 @@ import PaintingPlate from '../components/PaintingPlate.vue'
 import PaletteCard from '../components/PaletteCard.vue'
 import { useTerm } from '../composables/useTerm'
 import { contentOf } from '../data/content'
+import { illustOf, PENTAD_SIZE, SCENE_SIZE } from '../data/illust'
 import { plateOfTerm } from '../data/paintings'
 import { neighbours, ORDINALS, SEASONS, termBySlug } from '../data/terms'
 import { blockOf, edgeOf, isLight, onColor } from '../utils/color'
 
 /**
  * 节气页：一个节气一页，有自己的网址。
- * 从上到下：题头 → 这是个什么节气 → 三候 → 习俗与吃食 → 一首诗 → 颜色 → 古画（配到了才有）→ 前后节气。
+ * 从上到下：题头 → 这是个什么节气 → 三候（各配一幅小图）→ 岁时风俗图与习俗、吃食 → 一首诗 → 颜色 → 古画（配到了才有）→ 前后节气。
  */
 const route = useRoute()
 const router = useRouter()
@@ -39,6 +40,8 @@ onBeforeUnmount(() => window.clearTimeout(restTimer))
 const content = computed(() => contentOf(term.value))
 const season = computed(() => SEASONS.find((s) => s.key === term.value.season)!)
 const plate = computed(() => plateOfTerm(term.value.index))
+const illust = computed(() => illustOf(term.value))
+const customNames = computed(() => content.value.customs.map((c) => c.name).join('、'))
 const around = computed(() => {
   const { prev, next } = neighbours(term.value)
   // 邻居是浅色节气时，门的边缘加一条细线，不让它融进纸里
@@ -138,6 +141,16 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
             v-reveal="i * 90"
             :class="{ 'is-now': isToday && i === todayPentad }"
           >
+            <div class="pentads__fig">
+              <img
+                :src="illust.pentads[i]"
+                :width="PENTAD_SIZE.w"
+                :height="PENTAD_SIZE.h"
+                :alt="`三候小图：${p}`"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
             <p class="pentads__no">
               <span>{{ pentadLabels[i] }}</span>
               <span class="pentads__days">{{ pentadDays[i] }}</span>
@@ -152,6 +165,27 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 
     <section class="life section defer" aria-label="习俗与时食">
       <div class="wrap life__grid">
+        <!-- 岁时风俗图：按立轴装裱的样子摆，天头地头用节气深色，上面垂两条惊燕 -->
+        <figure v-reveal class="scroll">
+          <div class="scroll__mount">
+            <img
+              :src="illust.scene"
+              :width="SCENE_SIZE.w"
+              :height="SCENE_SIZE.h"
+              :alt="`${term.name}岁时风俗图，画中有${customNames}`"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="seal" aria-hidden="true"><i>岁时</i><i>有色</i></span>
+          </div>
+          <figcaption class="scroll__cap">
+            <strong>{{ term.name }} · 岁时风俗图</strong>
+            <span>画中：{{ customNames }}</span>
+            <small>新绘，AI 辅助生成，见“关于”</small>
+          </figcaption>
+        </figure>
+
+        <div class="life__text">
         <div>
           <h2 v-reveal class="section-title">习俗</h2>
           <ul class="entries">
@@ -169,6 +203,7 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
               <p>{{ f.text }}</p>
             </li>
           </ul>
+        </div>
         </div>
       </div>
     </section>
@@ -353,8 +388,26 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   flex: 1 1 0;
   min-width: 0;
   position: relative;
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--ink);
+}
+/* 三候小图：一层宣纸衬边，像册页贴在纸上 */
+.pentads__fig {
+  margin-bottom: var(--sp-3);
+  padding: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 30px -24px rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+.pentads__fig img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 1.2s var(--ease);
+}
+.pentads__list li:hover .pentads__fig img {
+  transform: scale(1.04);
 }
 /* 从画上的物候标注跳过来时，把这一候亮一下 */
 .pentads__list li.is-flash {
@@ -369,7 +422,7 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
     background: transparent;
   }
 }
-.pentads__list li.is-now::before {
+.pentads__list li.is-now .pentads__no::before {
   content: '';
   position: absolute;
   inset: -1px 0 auto 0;
@@ -377,6 +430,8 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   background: var(--c-deep);
 }
 .pentads__no {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--ink);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -415,15 +470,101 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
 }
 
 /* ── 习俗与时食 ── */
-/* 习俗、时食两栏等分 */
+/* 左边一幅风俗图（5 份），右边习俗、时食上下两段（7 份） */
 .life__grid {
+  --gap: clamp(32px, 6vw, 96px);
   display: flex;
-  column-gap: clamp(32px, 6vw, 96px);
+  align-items: flex-start;
+  column-gap: var(--gap);
   row-gap: var(--sp-8);
 }
 .life__grid > * {
-  flex: 1 1 0;
   min-width: 0;
+}
+.scroll {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+  max-width: 460px;
+}
+.life__text {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--sp-8);
+}
+.scroll__mount {
+  --mount: color-mix(in srgb, var(--c-deep) 62%, var(--paper));
+  position: relative;
+  padding: 14px;
+  background: var(--paper-bright);
+  border-top: 34px solid var(--mount);
+  border-bottom: 46px solid var(--mount);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-deep) 30%, transparent),
+    0 34px 60px -38px rgb(0 0 0 / 0.55);
+}
+/* 惊燕：天头上垂下的两条细带 */
+.scroll__mount::before,
+.scroll__mount::after {
+  content: '';
+  position: absolute;
+  top: -34px;
+  width: 6px;
+  height: 34px;
+  background: color-mix(in srgb, var(--paper-bright) 70%, var(--mount));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--c-deep) 40%, transparent);
+}
+.scroll__mount::before {
+  left: 32%;
+}
+.scroll__mount::after {
+  right: 32%;
+}
+.scroll__mount img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* 朱文印：压在画心右下角 */
+.seal {
+  position: absolute;
+  right: 26px;
+  bottom: 26px;
+  /* 竖排里块级元素自右向左排：右一列“岁时”，左一列“有色” */
+  padding: 3px 2px;
+  border: 1.5px solid #b8312f;
+  border-radius: 2px;
+  background: color-mix(in srgb, #fbf8f1 55%, transparent);
+  color: #b8312f;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1.05;
+  writing-mode: vertical-rl;
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+}
+.seal i {
+  display: block;
+  font-style: normal;
+}
+.scroll__cap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-14);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+.scroll__cap strong {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-16);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+.scroll__cap small {
+  font-size: var(--fs-12);
 }
 .entries {
   margin-top: var(--sp-4);
@@ -647,6 +788,10 @@ const todayPentad = Math.min(2, Math.floor((today.dayOfTerm - 1) / 5))
   .life__grid > *,
   .pentads__list li {
     flex: none;
+  }
+  .scroll {
+    align-self: center;
+    width: min(100%, 420px);
   }
   .head {
     margin-bottom: var(--sp-6);
