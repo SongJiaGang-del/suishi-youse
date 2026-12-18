@@ -7,6 +7,7 @@ Vue 3 + TypeScript + Vite，纯前端，没有后端和数据库。
 ## 页面
 
 用 hash 路由，网址形如 `https://example.com/#/term/lidong`。
+https://songjiagang-del.github.io/suishi-youse/#/
 
 | 路径 | 页面 |
 | --- | --- |
