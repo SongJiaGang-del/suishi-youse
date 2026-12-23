@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useCopy } from '../composables/useCopy'
+import { useInkLayout, type Box } from '../composables/useInkLayout'
 import { useTerm } from '../composables/useTerm'
+import { inkOf, inkUrl } from '../data/ink'
+import { paintingLabel, paintingOfPlate, plateOfTerm } from '../data/paintings'
 import { cnDateLabel, ORDINALS } from '../data/terms'
 import { rgbLabel } from '../utils/color'
-import { scrollToId } from '../utils/scroll'
+import { scrollToFar, scrollToId } from '../utils/scroll'
 
 const { term, isToday, dayOfTerm, now } = useTerm()
 const { copy } = useCopy()
@@ -27,12 +30,61 @@ const metaLines = computed<[string, string]>(() => {
   return [m ? `${m[1]}${NB}月 ${m[2]}${WJ}—${WJ}${m[3]}${NB}日` : term.value.dateLabel, '前后交节']
 })
 const pentadLabels = ['初候', '二候', '三候']
+
+/** 首屏墨影：主画取自页尾那幅古画，三候的景物取自三候小图。节气页以节气为 key 整页重建，所以这里取一次就够 */
+const hero = ref<HTMLElement | null>(null)
+const ink = inkOf(term.value)
+const plate = plateOfTerm(term.value.index)
+const inkFrom = ink && plate ? paintingLabel(paintingOfPlate(plate)) : ''
+const layout = useInkLayout(hero, ink)
+const px = (n: number) => `${n}px`
+const boxStyle = (b: Box) => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) })
+const inkStyle = computed(() => {
+  if (!ink) return {}
+  const l = layout.value
+  return {
+    '--ink-src': inkUrl(term.value.slug),
+    '--band-ratio': ink.band.ratio,
+    '--band-y': `${ink.band.y}%`,
+    ...(l && boxStyle(l.main)),
+  }
+})
 </script>
 
 <template>
-  <section id="top" class="hero pigment" aria-labelledby="hero-title">
+  <section id="top" ref="hero" class="hero pigment" :class="{ 'hero--ink': ink }" aria-labelledby="hero-title">
     <!-- 以节气为 key：切换节气时整组内容重新入场 -->
     <div :key="term.index" class="hero__inner">
+      <template v-if="ink">
+        <div class="ink" :class="{ 'is-placed': layout }" :style="inkStyle" aria-hidden="true"></div>
+        <template v-if="layout">
+          <i
+            v-if="layout.mist"
+            class="mist"
+            :style="{ left: px(layout.mist.x), width: px(layout.mist.w), height: px(layout.mist.h) }"
+            aria-hidden="true"
+          ></i>
+          <div
+            v-for="(p, i) in layout.pieces"
+            :key="p.file"
+            class="piece"
+            :class="{ 'piece--mist': p.mist }"
+            :style="{ ...boxStyle(p), '--ink-src': inkUrl(p.file), '--i': i }"
+            aria-hidden="true"
+          ></div>
+          <i
+            v-for="(l, i) in layout.leads"
+            :key="l.x"
+            class="lead"
+            :style="{ left: px(l.x), top: px(l.y), height: px(l.h), '--i': i }"
+            aria-hidden="true"
+          ></i>
+        </template>
+        <button v-if="inkFrom" class="ink-from" type="button" @click="scrollToFar('painting')">
+          墨影取自{{ inkFrom }}<span class="ink-from__too">与三候小图</span><span aria-hidden="true">↓</span>
+        </button>
+      </template>
+
       <div class="hero__meta">
         <p class="hero__eyebrow">{{ isToday ? '今日节气' : '二十四节气' }}</p>
         <p class="hero__date">
@@ -89,6 +141,7 @@ const pentadLabels = ['初候', '二候', '三候']
 
       <ul class="hero__pentads-m" aria-label="三候">
         <li v-for="(p, i) in term.pentads" :key="i">
+          <i v-if="ink" class="thumb" :style="{ '--ink-src': inkUrl(ink.motifs[i].file) }" aria-hidden="true"></i>
           <span>{{ pentadLabels[i] }}</span>{{ p }}
         </li>
       </ul>
@@ -311,6 +364,124 @@ const pentadLabels = ['初候', '二候', '三候']
   display: none;
 }
 
+/* ── 墨影：从页尾那幅古画里提出的墨色，用当前节气的文字色填。
+   在颜料之上、文字之下；位置由 useInkLayout 量好写进来 ── */
+.hero--ink::before {
+  /* 有画的时候云纹退后，免得和墨色抢 */
+  opacity: 0.42;
+}
+.ink {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--on-c);
+  -webkit-mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
+  mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
+  opacity: 0;
+}
+.ink.is-placed {
+  animation: soak 1.6s ease-out 0.35s both;
+}
+.mist {
+  position: absolute;
+  top: 0;
+  z-index: -1;
+  background: var(--c-block);
+  opacity: 0.8;
+  filter: blur(22px);
+  pointer-events: none;
+}
+/* 三候的景物：挂在各自那一栏下面。墨色画在 ::after 上，::before 留给垫底的雾 */
+.piece {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  animation: soak 1.2s ease-out calc(1s + var(--i) * 0.18s) both;
+}
+.piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--on-c);
+  -webkit-mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
+  mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
+}
+.piece--mist::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  background: var(--c-block);
+  filter: blur(16px);
+  opacity: 0.9;
+}
+.thumb {
+  display: none;
+}
+/* 引线：接着界栏往下，从那一候引到它的景物，末端一个小圈 */
+.lead {
+  position: absolute;
+  width: 1px;
+  background: color-mix(in srgb, var(--on-c) 55%, transparent);
+  transform-origin: top;
+  animation: drop 0.9s var(--ease) calc(1.1s + var(--i) * 0.18s) both;
+  pointer-events: none;
+}
+.lead::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 100%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--on-c);
+  border-radius: 50%;
+}
+/* 界栏不再拉到底：到最长的一行字为止，下面让给画 */
+.hero--ink .hero__cols {
+  align-self: start;
+  height: max-content;
+}
+.hero--ink .col {
+  padding-bottom: 12px;
+}
+.ink-from {
+  position: absolute;
+  /* 节气名那一栏的框一直拉到底，会盖住这行字，点不到 */
+  z-index: 1;
+  right: var(--gutter);
+  bottom: 48px;
+  padding-block: 4px;
+  font-size: var(--fs-14);
+  letter-spacing: 0.06em;
+  animation: rise 0.9s var(--ease) 0.8s both;
+}
+.ink-from span:last-child {
+  margin-left: 0.5em;
+}
+.ink-from:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+@keyframes soak {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    clip-path: inset(0 -8px 100% -8px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 -8px -12px -8px);
+  }
+}
+
 @keyframes brush {
   from {
     clip-path: inset(0 0 100% 0);
@@ -350,6 +521,18 @@ const pentadLabels = ['初候', '二候', '三候']
   .hero__inner {
     grid-template-columns: minmax(0, 1fr) 0 auto auto;
     column-gap: clamp(12px, 1.6vw, 24px);
+  }
+}
+
+@media (max-width: 1180px) {
+  .ink-from {
+    font-size: var(--fs-12);
+  }
+}
+/* 这一档右下角窄，写全了会压到画 */
+@media (max-width: 1180px) and (min-width: 1001px) {
+  .ink-from__too {
+    display: none;
   }
 }
 
@@ -404,6 +587,54 @@ const pentadLabels = ['初候', '二候', '三候']
   }
   .chip {
     max-width: 420px;
+  }
+
+  /* 墨影在手机上占一行，横贯屏幕，上下化开；来源写在画的下面 */
+  .hero--ink .hero__inner {
+    grid-template-rows: repeat(5, auto);
+    grid-template-areas:
+      'meta cols title'
+      'pent pent pent'
+      'ink ink ink'
+      'from from from'
+      'side side side';
+  }
+  .hero--ink .hero__cols {
+    height: calc(var(--title-size) * 2);
+  }
+  /* 三候的景物直接摆在各自那一候的字上面 */
+  .thumb {
+    display: block;
+    height: 64px;
+    margin-bottom: 8px;
+    background: var(--on-c);
+    -webkit-mask: var(--ink-src) 0 100% / contain no-repeat;
+    mask: var(--ink-src) 0 100% / contain no-repeat;
+  }
+  .ink {
+    --fade: linear-gradient(transparent, #000 12%, #000 84%, transparent);
+    position: static;
+    grid-area: ink;
+    aspect-ratio: var(--band-ratio);
+    /* 平板上不铺满，免得画太高、把色卡推得太远 */
+    width: min(100vw, 600px);
+    margin-inline: calc(var(--gutter) * -1);
+    justify-self: center;
+    -webkit-mask:
+      var(--ink-src) 0 var(--band-y) / 100% auto no-repeat,
+      var(--fade);
+    -webkit-mask-composite: source-in;
+    mask:
+      var(--ink-src) 0 var(--band-y) / 100% auto no-repeat,
+      var(--fade);
+    mask-composite: intersect;
+    animation: soak 1.6s ease-out 0.35s both;
+  }
+  .ink-from {
+    position: static;
+    grid-area: from;
+    justify-self: end;
+    margin-top: calc(var(--sp-3) * -1);
   }
 }
 

@@ -31,6 +31,7 @@ npm run dev      # 开发服务器，默认 http://localhost:5173
 npm run build    # vue-tsc 类型检查 + 构建到 dist/
 npm run preview  # 本地预览 dist/
 npm run thumbs   # 重新生成首页笺面小图（换了古画才需要；要装 Python 和 Pillow）
+npm run ink      # 重新提取节气页首屏的墨影（换了古画或三候小图才需要；要装 Python、Pillow、numpy、opencv-python）
 npm run fonts    # 重新生成“岁时宋”字体（改了页面上的文字之后需要，见下面“字体”；要装 Python）
 ```
 
@@ -46,6 +47,7 @@ npm run fonts    # 重新生成“岁时宋”字体（改了页面上的文字�
 | `solarTermDates.ts` | 2024–2040 年每年二十四个节气的交节日期（北京时间） |
 | `content.ts` | 每个节气的正文：一句话简介、两段说明、三候的白话解释、习俗、时令吃食、一首诗、色名的由来。顺序与 `terms.ts` 相同，都是自立春起 |
 | `paintings.ts` | 二十四幅古画的出处，以及每个节气配哪一幅、画中设色的色带（`scripts/read_palette.py` 读出）、画里取色的位置与色差（`scripts/pick_subject.py`） |
+| `ink.ts` | 节气页首屏的墨影：主画铺多大，三候各自的景物挂在哪一栏下面、引线落在哪一点。由 `scripts/make_ink.py` 提出，只有透明度，颜色由页面填：主画 `public/ink/{slug}.webp` 取自该节气配的那幅古画，三候的景物 `{slug}-p1..3.webp` 取自三候小图（小寒的“雁北乡”借用雨水小图里的雁）。二十四个节气都有；删掉哪个节气的条目，它的首屏就只剩文字 |
 
 其余：`src/utils/color.ts` 是颜色计算（对比度、混色、CIEDE2000 色差、由节气色推出页面用的深色与浅色）；`src/composables/useTerm.ts` 把当前节气的颜色写成 CSS 变量，整页换色就是从这里来的。
 
