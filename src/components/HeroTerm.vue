@@ -37,6 +37,14 @@ const ink = inkOf(term.value)
 const plate = plateOfTerm(term.value.index)
 const inkFrom = ink && plate ? paintingLabel(paintingOfPlate(plate)) : ''
 const layout = useInkLayout(hero, ink)
+/** 鼠标正停在第几候（那一栏字，或它的景物）上：引线牵到底，别的景物退淡 */
+const active = ref<number | null>(null)
+/** 入场时引线先完整落一次；碰过一次以后就不再演 */
+const intro = ref(true)
+function point(i: number | null) {
+  active.value = i
+  if (i !== null) intro.value = false
+}
 const px = (n: number) => `${n}px`
 const boxStyle = (b: Box) => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) })
 const inkStyle = computed(() => {
@@ -56,7 +64,7 @@ const inkStyle = computed(() => {
     <!-- 以节气为 key：切换节气时整组内容重新入场 -->
     <div :key="term.index" class="hero__inner">
       <template v-if="ink">
-        <div class="ink" :class="{ 'is-placed': layout }" :style="inkStyle" aria-hidden="true"></div>
+        <div class="ink" :class="{ 'is-placed': layout, 'is-dim': active !== null && active !== layout?.mainPentad }" :style="inkStyle" aria-hidden="true"></div>
         <template v-if="layout">
           <i
             v-if="layout.mist"
@@ -68,16 +76,26 @@ const inkStyle = computed(() => {
             v-for="(p, i) in layout.pieces"
             :key="p.file"
             class="piece"
-            :class="{ 'piece--mist': p.mist }"
+            :class="{ 'piece--mist': p.mist, 'is-dim': active !== null && active !== p.pentad }"
             :style="{ ...boxStyle(p), '--ink-src': inkUrl(p.file), '--i': i }"
             aria-hidden="true"
           ></div>
           <i
             v-for="(l, i) in layout.leads"
-            :key="l.x"
+            :key="`lead-${l.pentad}`"
             class="lead"
+            :class="{ 'lead--intro': intro, 'is-on': active === l.pentad }"
             :style="{ left: px(l.x), top: px(l.y), height: px(l.h), '--i': i }"
             aria-hidden="true"
+          ></i>
+          <i
+            v-for="h in layout.hits"
+            :key="`hit-${h.pentad}`"
+            class="hit"
+            :style="boxStyle(h)"
+            aria-hidden="true"
+            @pointerenter="point(h.pentad)"
+            @pointerleave="point(null)"
           ></i>
         </template>
         <button v-if="inkFrom" class="ink-from" type="button" @click="scrollToFar('painting')">
@@ -129,7 +147,13 @@ const inkStyle = computed(() => {
           <span>{{ term.imagery[0] }}</span>
           <span>{{ term.imagery[1] }}</span>
         </p>
-        <p v-for="(p, i) in term.pentads" :key="i" class="col col--pentad">
+        <p
+          v-for="(p, i) in term.pentads"
+          :key="i"
+          class="col col--pentad"
+          @pointerenter="point(i)"
+          @pointerleave="point(null)"
+        >
           <span class="col__label">{{ pentadLabels[i] }}</span>{{ p }}
         </p>
         <p class="col col--date"><span class="col__label">交节</span>{{ cnDateLabel(term.dateLabel) }}</p>
@@ -406,6 +430,14 @@ const inkStyle = computed(() => {
   -webkit-mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
   mask: var(--ink-src) 0 0 / 100% 100% no-repeat;
 }
+/* 指着某一候时，主画和另外两候的景物退淡。用 filter：opacity 归入场动画管 */
+.ink,
+.piece {
+  transition: filter 0.5s ease;
+}
+.is-dim {
+  filter: opacity(0.45);
+}
 .piece--mist::before {
   content: '';
   position: absolute;
@@ -417,24 +449,38 @@ const inkStyle = computed(() => {
 .thumb {
   display: none;
 }
-/* 引线：接着界栏往下，从那一候引到它的景物，末端一个小圈 */
+/* 引线：平时只在字下面留一小段，往下淡没（::before）；指着那一候或它的景物时，
+   才淡淡地牵到景物上（::after）。入场时先完整落一次再收回去，让人知道字和画是对着的 */
 .lead {
   position: absolute;
   width: 1px;
-  background: color-mix(in srgb, var(--on-c) 55%, transparent);
-  transform-origin: top;
-  animation: drop 0.9s var(--ease) calc(1.1s + var(--i) * 0.18s) both;
   pointer-events: none;
 }
+.lead::before,
 .lead::after {
   content: '';
   position: absolute;
-  left: -3px;
-  top: 100%;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--on-c);
-  border-radius: 50%;
+  inset: 0;
+}
+.lead::before {
+  height: min(44px, 100%);
+  background: linear-gradient(color-mix(in srgb, var(--on-c) 55%, transparent), transparent);
+  animation: soak 0.9s ease-out calc(1.1s + var(--i) * 0.18s) both;
+}
+.lead::after {
+  background: color-mix(in srgb, var(--on-c) 38%, transparent);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.55s var(--ease);
+}
+.lead--intro::after {
+  animation: drop 2.8s calc(1.1s + var(--i) * 0.18s) backwards;
+}
+.lead.is-on::after {
+  clip-path: inset(0);
+}
+/* 景物垫在文字层下面，收不到鼠标，上面盖一块透明的来接 */
+.hit {
+  position: absolute;
 }
 /* 界栏不再拉到底：到最长的一行字为止，下面让给画 */
 .hero--ink .hero__cols {
@@ -472,13 +518,17 @@ const inkStyle = computed(() => {
   }
 }
 @keyframes drop {
-  from {
-    opacity: 0;
-    clip-path: inset(0 -8px 100% -8px);
+  0% {
+    clip-path: inset(0 0 100% 0);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
   }
-  to {
-    opacity: 1;
-    clip-path: inset(0 -8px -12px -8px);
+  35%,
+  62% {
+    clip-path: inset(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1);
+  }
+  100% {
+    clip-path: inset(0 0 100% 0);
   }
 }
 

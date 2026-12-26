@@ -11,6 +11,8 @@ export interface PlacedPiece extends Box {
   file: string
   /** 压在主画上时，底下垫一层雾 */
   mist?: boolean
+  /** 是第几候的景物；远景没有 */
+  pentad?: number
 }
 export interface InkLayout {
   /** 主画，相对 .hero，像素 */
@@ -18,7 +20,11 @@ export interface InkLayout {
   /** 三候的景物与远景 */
   pieces: PlacedPiece[]
   /** 引线：从那一候的文字下面，到它的景物 */
-  leads: { x: number; y: number; h: number }[]
+  leads: { pentad: number; x: number; y: number; h: number }[]
+  /** 鼠标移上去会牵出引线的地方：景物所在的框 */
+  hits: (Box & { pentad: number })[]
+  /** 主画里画着的那一候 */
+  mainPentad?: number
   /** 垫在竖排文字下面的雾 */
   mist?: { x: number; w: number; h: number }
 }
@@ -85,12 +91,15 @@ export function useInkLayout(hero: Ref<HTMLElement | null>, ink: Ink | undefined
     })
     const pieces: PlacedPiece[] = []
     const leads: InkLayout['leads'] = []
+    const hits: InkLayout['hits'] = []
+    let mainPentad: number | undefined
     const lead = (i: number, end: number) => {
       const y = pent[i].bottom + 14
-      if (end - 6 - y > 16) leads.push({ x: Math.round(pent[i].cx), y: Math.round(y), h: Math.round(end - 6 - y) })
+      if (end - 6 - y > 16) leads.push({ pentad: i, x: Math.round(pent[i].cx), y: Math.round(y), h: Math.round(end - 6 - y) })
     }
 
     /* 主画 */
+    const scale = Math.min(1.25, Math.max(0.62, Math.min(H / 1080, (right - left) / 900)))
     const ratio = ink.w / ink.h
     const [a, b] = ink.inner
     let w = Math.min(ink.tall * H * ratio, (right - left) / (b - a))
@@ -101,7 +110,12 @@ export function useInkLayout(hero: Ref<HTMLElement | null>, ink: Ink | undefined
       const tallest = ((1 - ink.mark.at) * (H - foot)) / (1 - ink.mark.y)
       w = Math.min(w, (cx - left) / (ink.mark.x - a), (right - cx) / (b - ink.mark.x), ink.mark.at ? tallest * ratio : Infinity)
       x = cx - ink.mark.x * w
-      lead(ink.mark.pentad, H - (1 - ink.mark.y) * (w / ratio))
+      const my = H - (1 - ink.mark.y) * (w / ratio)
+      lead(ink.mark.pentad, my)
+      // 画里只记了一个点，没有景物的框，就取这一点周围一块
+      const s = 150 * scale
+      hits.push({ pentad: ink.mark.pentad, ...round({ x: cx - s / 2, y: my - s * 0.15, w: s, h: s }) })
+      mainPentad = ink.mark.pentad
     } else if (ink.tuck) {
       if (gap >= (b - a) * w * 0.85) x = left + gap / 2 - ((a + b) / 2) * w
       else {
@@ -119,13 +133,15 @@ export function useInkLayout(hero: Ref<HTMLElement | null>, ink: Ink | undefined
     main.y = H - main.h
 
     /* 三候的景物 */
-    const scale = Math.min(1.25, Math.max(0.62, Math.min(H / 1080, (right - left) / 900)))
-    const place = (p: Piece, box: Box) => pieces.push({ file: p.file, ...round(box) })
+    const place = (p: Piece, box: Box, pentad?: number) => {
+      pieces.push({ file: p.file, pentad, ...round(box) })
+      if (pentad !== undefined) hits.push({ pentad, ...round(box) })
+    }
     ink.motifs.forEach((m, i) => {
       const r = m.h / m.w
       if (!roomy) {
         const s = Math.min(58, 58 / r)
-        place(m, { x: pent[i].cx - s / 2, y: pent[i].bottom + 12, w: s, h: s * r })
+        place(m, { x: pent[i].cx - s / 2, y: pent[i].bottom + 12, w: s, h: s * r }, i)
         return
       }
       if (ink.mark?.pentad === i) return
@@ -141,7 +157,7 @@ export function useInkLayout(hero: Ref<HTMLElement | null>, ink: Ink | undefined
         // 矮屏上最低的那件不伸出底边
         my = Math.min(my, H - 12 - (1 - m.mark.y) * s * r)
       }
-      place(m, { x: pent[i].cx - m.mark.x * s, y: my - m.mark.y * s * r, w: s, h: s * r })
+      place(m, { x: pent[i].cx - m.mark.x * s, y: my - m.mark.y * s * r, w: s, h: s * r }, i)
       const p = pieces[pieces.length - 1]
       p.mist = m.mist ?? (ink.span ? p.x < main.x + b * main.w && p.y + p.h > main.y : undefined)
       lead(i, my)
@@ -158,6 +174,8 @@ export function useInkLayout(hero: Ref<HTMLElement | null>, ink: Ink | undefined
       main,
       pieces,
       leads,
+      hits,
+      mainPentad,
       mist: ink.tuck && main.x + main.w > k.x ? { x: k.x, w: k.w, h: foot } : undefined,
     }
   }
