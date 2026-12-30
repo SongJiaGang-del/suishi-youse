@@ -23,6 +23,7 @@ async function saveCard() {
   }
 }
 const note = computed(() => contentOf(term.value).colorNote)
+const why = computed(() => contentOf(term.value).colorWhy)
 
 /** 每个节气页都带这四个色彩变量，加上全站固定的宣纸与墨 */
 const swatches = computed(() => [
@@ -71,12 +72,21 @@ const swatches = computed(() => [
         </ul>
       </div>
 
-      <p v-reveal class="palette__more">
-        主色之外，各配了一组浅色、深色和压在主色上的文字色，这一页用的就是它们。点任意一格可以复制色值。
-      </p>
-      <p v-reveal class="palette__save">
-        <button type="button" class="palette__savebtn" @click="saveCard">保存{{ term.name }}色卡图片</button>
-      </p>
+      <!-- 左边接着大色块讲为什么选它，右边接着色表讲怎么用 -->
+      <div class="palette__foot">
+        <div v-reveal class="why">
+          <h3 class="why__title">为什么是{{ term.color.name }}</h3>
+          <p class="why__text">{{ why }}</p>
+        </div>
+        <div v-reveal="80" class="palette__use">
+          <p class="palette__more">
+            主色之外，各配了一组浅色、深色和压在主色上的文字色，这一页用的就是它们。点任意一格可以复制色值。
+          </p>
+          <p class="palette__save">
+            <button type="button" class="palette__savebtn" @click="saveCard">保存{{ term.name }}色卡图片</button>
+          </p>
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -221,9 +231,36 @@ const swatches = computed(() => [
   letter-spacing: 0.08em;
 }
 
+/* 色块下面：和上面同样按 7 : 5 分，左右各自对齐大色块与色表 */
+.palette__foot {
+  --gap: var(--sp-3);
+  display: flex;
+  gap: var(--gap);
+  margin-top: var(--sp-4);
+}
+.palette__foot > .why {
+  flex: 0 1 calc((100% - var(--gap)) * 7 / 12);
+  min-width: 0;
+}
+.palette__foot > .palette__use {
+  flex: 0 1 calc((100% - var(--gap)) * 5 / 12);
+  min-width: 0;
+}
+.why__title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  color: var(--c-deep);
+}
+.why__text {
+  max-width: 34em;
+  margin-top: var(--sp-2);
+  line-height: 2;
+}
+
 .palette__more {
-  max-width: 46em;
-  margin-top: var(--sp-3);
   font-size: var(--fs-14);
   line-height: 1.9;
   color: var(--ink-2);
@@ -231,19 +268,25 @@ const swatches = computed(() => [
 
 @media (max-width: 860px) {
   .palette__head,
-  .palette__grid {
+  .palette__grid,
+  .palette__foot {
     flex-direction: column;
     align-items: stretch;
   }
   .palette__head > :first-child,
   .palette__head > :last-child,
   .palette__grid > .main,
-  .palette__grid > .rest {
+  .palette__grid > .rest,
+  .palette__foot > .why,
+  .palette__foot > .palette__use {
     flex: none;
   }
   .palette__head {
     row-gap: var(--sp-3);
     margin-bottom: var(--sp-6);
+  }
+  .palette__foot {
+    row-gap: var(--sp-4);
   }
   .main {
     min-height: 340px;
